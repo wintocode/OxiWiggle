@@ -589,7 +589,7 @@ public final class RemoteSessionTest {
         for (int i = 0; i < 8; i++) {
             Checks.that(f.sentHex().get(i + 2).startsWith("f000215b02010604000" + i), "ring index " + i);
         }
-        assertControls(f.sentHex().get(1), "Test Page", "RC1", "----", "Unison");
+        assertControls(f.sentHex().get(1), "Remotes - " + f.deviceName, "RC1", "----", "Unison");
         f.readSlot(7, "Unison", true, 0.75, 16);
         f.session.flush();
         Checks.equal(14, f.sentHex().size());
@@ -597,19 +597,20 @@ public final class RemoteSessionTest {
         f.readSlot(3, "Resonance", true, 0, -1);
         f.session.flush();
         Checks.equal(16, f.sentHex().size());
-        assertControls(f.sentHex().get(14), "Test Page", "RC1", "Resonance", "Unison");
+        assertControls(f.sentHex().get(14), "Remotes - " + f.deviceName, "RC1", "Resonance", "Unison");
         f.readSlot(7, "Unison Mode", true, 0.75, 16);
         f.session.flush();
         Checks.equal(17, f.sentHex().size());
-        assertControls(f.sentHex().getLast(), "Test Page", "RC1", "Resonance", "Unison Mode");
-        f.setTitle("Different");
+        assertControls(f.sentHex().getLast(), "Remotes - " + f.deviceName, "RC1", "Resonance", "Unison Mode");
+        f.deviceName = "Different";
+        f.session.onSelectionChanged();
         f.session.flush();
         Checks.equal(18, f.sentHex().size());
-        assertControls(f.sentHex().getLast(), "Different", "RC1", "Resonance", "Unison Mode");
+        assertControls(f.sentHex().getLast(), "Remotes - " + f.deviceName, "RC1", "Resonance", "Unison Mode");
         f.readSlot(7, "Unison", false, 0.75, 16);
         f.session.flush();
         Checks.equal(20, f.sentHex().size());
-        assertControls(f.sentHex().get(18), "Different", "RC1", "Resonance", "----");
+        assertControls(f.sentHex().get(18), "Remotes - " + f.deviceName, "RC1", "Resonance", "----");
         Checks.that(f.sentHex().getLast().equals("f000215b020106040007000000000000f7"), "slot 8 cleared");
     }
 
@@ -782,12 +783,12 @@ public final class RemoteSessionTest {
             f.session.flush();
             String original = f.sentHex().get(labels ? 1 : 2);
             f.failOnSend(14);
-            if (labels) f.setTitle("New Page");
+            if (labels) { f.deviceName = "New Device"; f.session.onSelectionChanged(); }
             else f.readSlot(true, 0.75);
             f.session.flush();
             Checks.equal(1, f.errors().size());
             Checks.that(!f.sentHex().get(13).equals(original), "attempted a different frame");
-            if (labels) f.setTitle("Test Page");
+            if (labels) { f.deviceName = "First Device"; f.session.onSelectionChanged(); }
             else f.readSlot(true, 0.5);
             f.advanceTo(250);
             f.session.flush();
@@ -900,7 +901,7 @@ public final class RemoteSessionTest {
         Checks.equal(frames, f.sentHex().size());
         f.advanceTo(1350);
         f.session.flush();
-        assertControls(f.sentHex().getLast(), "Test Page", "New Cutoff", "----", "----");
+        assertControls(f.sentHex().getLast(), "Remotes - " + f.deviceName, "New Cutoff", "----", "----");
 
         f.session.onMidi(0xb0, 14, 1);
         f.session.flush();
@@ -949,7 +950,7 @@ public final class RemoteSessionTest {
         assertSelectionScreen(f);
         f.advanceTo(950);
         f.session.flush();
-        assertControls(f.sentHex().getLast(), "Test Page", "RC1", "----", "----");
+        assertControls(f.sentHex().getLast(), "Remotes - " + f.deviceName, "RC1", "----", "----");
         Checks.that(f.deviceDirections.equals(List.of(1, 1, -1)), "no queued navigation");
     }
 
@@ -1020,11 +1021,11 @@ public final class RemoteSessionTest {
         f.pageTurn = () -> f.pageIndex = 1;
         f.session.onMidi(0xb0, 13, 1);
         f.session.flush();
-        Checks.equal(frames + 1, f.sentHex().size());
+        Checks.equal(frames + 2, f.sentHex().size());
         assertPageRing(f.sentHex().getLast(), 8);
         f.session.onMidi(0xb0, 13, 1);
         f.session.flush();
-        Checks.equal(frames + 1, f.sentHex().size());
+        Checks.equal(frames + 2, f.sentHex().size());
 
         f.pageCount = 32;
         f.pageIndex = 30;
@@ -1103,7 +1104,7 @@ public final class RemoteSessionTest {
         Checks.that(frames.getLast().equals("f000215b0201060400000008005f7f00f7"), "live ring on selected page");
         f.advanceTo(2000);
         f.session.flush();
-        assertControls(f.sentHex().getLast(), "Mouse selection", "Mix", "----", "----");
+        assertControls(f.sentHex().getLast(), "Remotes - " + f.deviceName, "Mix", "----", "----");
         f.session.stop();
         f.session.onMidi(0xb0, 13, 1);
         Checks.equal(5, f.pageDirections.size());
@@ -1142,7 +1143,9 @@ public final class RemoteSessionTest {
         assertParameter(assertSelectionScreen(f), "Waveform", "2/3");
         f.session.onMidi(0xb0, 13, 1);
         f.session.flush();
-        Checks.that(overview.equals(assertSelectionScreen(f)), "page navigation restores overview");
+        f.advanceTo(1500);
+        f.session.flush();
+        Checks.that(overview.equals(assertSelectionScreen(f)), "page heading expires to device overview");
     }
 
     private static void hostPageChangeClearsDetail() {
@@ -1160,7 +1163,7 @@ public final class RemoteSessionTest {
         f.session.onSelectionChanged();
         f.readSlot(0, "Drive", true, 0.5, -1, "50%");
         f.session.flush();
-        assertControls(assertSelectionScreen(f), "Test Page", "Drive", "----", "----");
+        assertControls(assertSelectionScreen(f), "Remotes - " + f.deviceName, "Drive", "----", "----");
         f.session.onMidi(0xb0, 1, 1);
         f.session.flush();
         assertParameter(assertSelectionScreen(f), "Drive", "50%");
@@ -1196,10 +1199,10 @@ public final class RemoteSessionTest {
             throw new IllegalStateException("host threw after moving");
         };
         f.session.onMidi(0xb0, 13, 1);
-        f.advanceTo(700);
+        f.advanceTo(100);
         f.failOnSend(14);
         f.session.flush();
-        f.advanceTo(950);
+        f.advanceTo(350);
         f.session.flush();
         assertControls(f.sentHex().getLast(), "Destination", "RC1", "----", "----");
         Checks.that(f.sentHex().getLast().equals(f.sentHex().get(13)), "retry sends destination labels");

@@ -11,7 +11,7 @@ public final class MixerScreen {
 
     public static byte[] overview(List<String> names, List<String> sends, boolean shifted) {
         byte[] pixels = new byte[1024];
-        PixelText.draw(pixels, shifted ? "PAN / SENDS" : "MIXER", 2, 1, 20);
+        PixelText.draw(pixels, shifted ? "Mixer - Pan / Sends" : "Mixer", 2, 1, 20);
         for (int x = 2; x < 126; x++) PixelText.set(pixels, x, 10);
         for (int i = 0; i < names.size(); i++) {
             int left = 32 * i;

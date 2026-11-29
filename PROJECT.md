@@ -8,6 +8,8 @@ OxiWiggle is a native Bitwig Studio controller extension for the OXI E16. The pu
 
 The 0.0.58 release includes Device, Mixer, Transport and Launcher, a welcome screen and a versioned About screen. In Launcher, Shift-press queues empty slots on armed tracks and starts playback from stopped. Hardware checks confirmed that existing clips survive and that an all-disarmed project stays stopped. [Launcher hardware record](docs/hardware-tests/launcher.md)
 
+Release 0.0.61 adds Project and Track to Remotes navigation. Hardware checks confirmed two-way edits, automatic fallback after removing the last assignment, mouse device selection and restoration after re-enabling the controller. [Remotes hardware record](docs/hardware-tests/scoped-remotes.md)
+
 The dated milestones, plans and design specs describe the builds they were written for. Their mappings, local checkpoint paths and proposed experiments can differ from the public release.
 
 ## Core user experience
@@ -18,17 +20,17 @@ The dated milestones, plans and design specs describe the builds they were writt
 
 ### Current layout
 
-| Encoder | Device | Mixer | Transport |
+| Encoder | Remotes | Mixer | Transport |
 | --- | --- | --- | --- |
 | 1–4 | Remote Controls 1–4 | Volume, Shift-turn for pan, click for mute | Play, stop, record, restart |
 | 5–8 | Remote Controls 5–8 | Send amount, Shift-turn to choose send, click for solo | Jog, cues, loop start, loop length |
 | 9–12 | Spare | Click for record arm | Tempo, metronome, overdub, automation write |
 | 13 | Select page | Spare | Spare |
-| 14 | Select device | Spare | Spare |
+| 14 | Select Project, Track or device | Spare | Spare |
 | 15 | Select track, click to toggle group expansion | Same | Same |
 | 16 | Select mode | Same | Same |
 
-Launcher follows Transport on encoder 16. Press 1–8 to launch the corresponding visible scene, press 9 to stop playback, Shift-press 1–8 to record empty slots on armed tracks, turn 13 to scroll one scene (Shift-turn for up to eight, stopping at the last full window), and use 15 for track selection. Press 16 from any mode to display About and the extension version. Any button press closes About and restores the current mode. Transport displays the Bitwig playhead in bars, beats, subdivisions and ticks. [Launcher design](docs/superpowers/specs/2026-11-25-launcher-design.md)
+Scenes follows Transport on encoder 16. Press 1–8 to launch the corresponding visible scene, press 9 to stop playback, Shift-press 1–8 to record empty slots on armed tracks, turn 13 to scroll one scene (Shift-turn for up to eight, stopping at the last full window), and use 15 for track selection. Press 16 from any mode to display About and the extension version. Any button press closes About and restores the current mode. Transport displays the Bitwig playhead in bars, beats, subdivisions and ticks. [Launcher design](docs/superpowers/specs/2026-11-25-launcher-design.md)
 
 **`PERFORM`** is the user's preferred name for a standard eight-control performance page, **not** a page name that OxiWiggle must hard-code. OxiWiggle should follow ordinary Bitwig Remote Controls pages and investigate whether a button can jump to a named page.
 

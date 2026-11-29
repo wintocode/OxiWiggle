@@ -34,7 +34,7 @@ public final class RemoteSession {
     private static final int NAVIGATION_RING_SEGMENTS = 16;
     private static final int NAVIGATION_RING_PURPLE = 0x070316;
     private static final int NAVIGATION_RING_ORANGE = 0x160502;
-    private enum View { CONTROLS, PARAMETER, DEVICE, TRACK, RECORD_NOTICE, LOOP }
+    private enum View { CONTROLS, PAGE, PARAMETER, DEVICE, TRACK, RECORD_NOTICE, LOOP }
     private record Selection(View view, String name, String value) {
         Selection(View view, String name) { this(view, name, ""); }
         byte[] render() {
@@ -291,7 +291,8 @@ public final class RemoteSession {
             return;
         }
         if (status == 0xb0 && data1 == PAGE_RING_INDEX + 1) {
-            view = View.CONTROLS;
+            view = View.PAGE;
+            navigationDeadline = nanoTime.getAsLong() + NAVIGATION_IDLE_MILLIS * NANOS_PER_MILLI;
             navigatePage(Integer.signum(delta));
             return;
         }
@@ -473,7 +474,7 @@ public final class RemoteSession {
     }
 
     private void showParameter(long token, int index) {
-        if (!isReady(token) || (view != View.CONTROLS && view != View.PARAMETER)) return;
+        if (!isReady(token) || (view != View.CONTROLS && view != View.PAGE && view != View.PARAMETER)) return;
         long now = nanoTime.getAsLong();
         if (view == View.PARAMETER && index != detailSlot && now - navigationDeadline < 0) return;
         detailSlot = index;
@@ -513,7 +514,7 @@ public final class RemoteSession {
         } catch (RuntimeException failure) {
             if (isReady(token)) error.accept("E16 page navigation failed: " + failure);
         }
-        if (isReady(token)) onSlotChanged();
+        refreshNavigationView(token);
     }
 
     private void navigateDevice(int direction) {
@@ -650,11 +651,14 @@ public final class RemoteSession {
             }
             var fields = new ArrayList<String>(RemotePage.SLOT_COUNT);
             Selection selection = switch (view) {
-                case CONTROLS, PARAMETER, RECORD_NOTICE, LOOP -> null;
+                case CONTROLS, PAGE, PARAMETER, RECORD_NOTICE, LOOP -> null;
                 case DEVICE -> new Selection(view, page.deviceName());
                 case TRACK -> new Selection(view, page.trackName());
             };
-            String title = selection == null ? page.title() : null;
+            String title = null;
+            if (selection == null) {
+                title = view == View.PAGE ? page.title() : "Remotes - " + page.deviceName();
+            }
             var rings = new Ring[RemotePage.SLOT_COUNT];
             for (int i = 0; i < rings.length; i++) {
                 if (!isReady(token)) return;

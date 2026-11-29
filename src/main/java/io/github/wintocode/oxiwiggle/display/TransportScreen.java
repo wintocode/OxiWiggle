@@ -8,7 +8,7 @@ public final class TransportScreen {
     public static byte[] render(TransportControls.Snapshot snapshot, boolean loopDetail) {
         byte[] pixels = new byte[128 * 64 / 8];
         String state = snapshot.recording() ? "REC" : snapshot.playing() ? "PLAY" : "STOP";
-        PixelText.draw(pixels, "TRANSPORT", 4, 4, 9);
+        PixelText.draw(pixels, "Transport", 4, 4, 9);
         PixelText.draw(pixels, state, 98, 4, 4);
         for (int x = 4; x < 124; x++) PixelText.set(pixels, x, 15);
         if (loopDetail) {

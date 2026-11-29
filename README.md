@@ -11,19 +11,21 @@ The release download is ready to use. You can skip the source build and JDK setu
 1. Download [OxiWiggle.bwextension from the latest release](https://github.com/wintocode/OxiWiggle/releases/latest/download/OxiWiggle.bwextension) and connect the E16 over USB.
 2. Drag `OxiWiggle.bwextension` onto Bitwig Studio. On macOS you can also quit Bitwig, copy the file to `~/Documents/Bitwig Studio/Extensions/`, then reopen Bitwig.
 3. Open **Settings → Controllers**. On the tested macOS setup, connecting the E16 automatically added **OXI Instruments E16 (OxiWiggle)** and filled both port selectors. If the entry is missing, add **OxiWiggle** under **OXI Instruments**. On macOS, select **OXI E16 Port 1** for both MIDI input and MIDI output if the selectors are empty. Use just one controller integration for that pair.
-4. The E16 briefly shows **OxiWiggle by wintoid** and the version, then opens in Device mode. Select a device with a populated Remote Controls page and turn knob 1. Its first parameter should move in Bitwig.
+4. The E16 briefly shows **OxiWiggle by wintoid** and the version, then opens in Remotes mode. Select a device with a populated Remote Controls page and turn knob 1. Its first parameter should move in Bitwig.
 
 The hardware setup used during development was macOS, Bitwig Studio 6.1.7 and E16 firmware 1.3.1 (hardware V5). The extension requires Bitwig Controller API 25. Hardware checks cover Transport playback, Launcher scene selection and Stop, nine-scene scrolling and Shift-click recording. [Hardware test notes](docs/hardware-tests/)
 
 ## Finding your way around
 
-The two rightmost knobs on the bottom row work the same way in every mode. **Turn 15 to select a track**, or press it to expand or collapse a selected group. **Turn 16 to select a mode**, clockwise through Device, Mixer, Transport and Launcher. Press **16** in any mode to show About and the installed version. Press any knob (or Shift) to close it and return to the same mode. The closing press only dismisses About.
+The two rightmost knobs on the bottom row work the same way in every mode. **Turn 15 to select a track**, or press it to expand or collapse a selected group. **Turn 16 to select a mode**, clockwise through Remotes, Mixer, Transport and Scenes. Press **16** in any mode to show About and the installed version. Press any knob (or Shift) to close it and return to the same mode. The closing press only dismisses About.
 
-### Device
+### Remotes
 
 Turn knobs **1–8** to edit the eight Remote Controls in the order shown on the OLED. While you turn, the display shows the parameter name and formatted value. Turn slowly for fine adjustments or quickly for larger sweeps. For parameters that Bitwig identifies as a list of choices, slow turns let you select adjacent entries.
 
-Turn **13** to change the Remote Controls page and **14** to change the device on the selected track.
+In build **0.0.61**, turn **14** to move through **Project → Track → devices**. The heading identifies the target, for example `Remotes - Track` or `Remotes - Serum2`. Project and Track appear when at least one page has an assignment. If you land on an empty page, turn **13** to reach the populated one. The page name appears briefly above its eight controls.
+
+Selecting a device with the mouse brings its remotes back to the E16. Project remotes also work on tracks with no devices, so you can keep controlling a project assignment from an empty track. [E16 hardware checks](docs/hardware-tests/scoped-remotes.md)
 
 ### Mixer
 
@@ -51,7 +53,7 @@ The OLED shows the playhead position in bars, beats, subdivisions and ticks, for
 | 11 | | Toggle Arranger overdub | Press for punch in |
 | 12 | | Toggle Arranger automation write | Press for punch out |
 
-### Launcher
+### Scenes
 
 Press **1–8** to launch the scene in the matching OLED slot. Press **9** to stop Bitwig playback. Turn **13** to scroll one scene. Hold **Shift** and turn **13** to jump eight. From scenes 1–8, one clockwise step shows scenes 2–9. With nine scenes, scrolling stops at 2–9 in either step size. Scrolling leaves playback running.
 

@@ -11,3 +11,7 @@ The 0.0.49-port-pair candidate registers `OXI E16 Port 1` as both its input and 
 The 0.0.48-name checkpoint can be reinstalled to repeat the comparison.
 
 **About check passed on 0.0.56-about-click.** From Launcher with playback stopped, pressing 16 displayed the credit and version. Pressing a scene knob closed About and playback stayed stopped. A second press launched the scene.
+
+### Mode headings on 0.0.59, 2026-11-29
+
+Simon confirmed the installed version in About. With a device selected, the overview showed `Controls -` followed by the device name. Turning knob 13 briefly displayed the selected page name above its controls, then restored the device heading. Clockwise turns of knob 16 showed Mixer, Transport and Scenes with its visible range. Holding Shift in Mixer showed `Mixer - Pan / Sends`, and releasing Shift restored `Mixer`.
