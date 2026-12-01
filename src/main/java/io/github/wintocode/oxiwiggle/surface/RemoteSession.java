@@ -1,5 +1,9 @@
 package io.github.wintocode.oxiwiggle.surface;
 
+import java.util.function.Consumer;
+
+import java.util.function.BooleanSupplier;
+
 import io.github.wintocode.oxiwiggle.protocol.E16Protocol;
 import io.github.wintocode.oxiwiggle.protocol.RelativeEncoder;
 import io.github.wintocode.oxiwiggle.display.AboutScreen;
@@ -12,13 +16,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 public final class RemoteSession {
-    private static final double FINE_STEP = 1.0 / 16_384;
-    // Magnitudes 2–8, in units of 1/256 of the normalized parameter range.
-    private static final double[] TURN_STEPS = {3.5, 7, 10, 13.5, 16.5, 19.25, 24};
+    private static final int[] CONTINUOUS_UNITS = {1, 6, 12, 22, 32, 32, 32, 32};
     private static final long DISPLAY_RETRY_MILLIS = 250;
     private static final long NAVIGATION_IDLE_MILLIS = 750;
     private static final long DEVICE_STEP_INTERVAL_MILLIS = 180;
@@ -31,6 +32,7 @@ public final class RemoteSession {
     private static final int DEVICE_RING_INDEX = 13;
     private static final int TRACK_RING_INDEX = 14;
     private static final int MODE_RING_INDEX = 15;
+    private static final int MIN_VISIBLE_RING_AMOUNT = 1024;
     private static final int NAVIGATION_RING_SEGMENTS = 16;
     private static final int NAVIGATION_RING_PURPLE = 0x070316;
     private static final int NAVIGATION_RING_ORANGE = 0x160502;
@@ -73,6 +75,51 @@ public final class RemoteSession {
     private MixerOverview sentMixerOverview;
     private final FeedbackRing[] sentFeedbackRings = new FeedbackRing[MIXER_TRACK_BUTTONS];
     private boolean shiftHeld;
+    private boolean deliberate = true;
+    private boolean skipFx;
+    private long trackRequest;
+    private final TurnGate trackGate = new TurnGate();
+    private final TurnGate pageGate = new TurnGate();
+
+    private static final class TurnGate {
+        int direction;
+        int pendingDirection;
+        long last;
+
+        void reset() {
+            direction = 0;
+            pendingDirection = 0;
+        }
+
+        boolean accept(int delta, long now) {
+            int next = Integer.signum(delta);
+            if (pendingDirection != next) {
+                pendingDirection = next;
+                return false;
+            }
+            pendingDirection = 0;
+            if (direction == next && now - last < 150 * NANOS_PER_MILLI) return false;
+            direction = next;
+            last = now;
+            return true;
+        }
+    }
+
+    private void resetNavigation() {
+        pageGate.reset();
+        trackGate.reset();
+        trackRequest++;
+    }
+
+    public void setDeliberate(boolean enabled) {
+        deliberate = enabled;
+        resetNavigation();
+    }
+
+    public void setSkipFx(boolean enabled) {
+        skipFx = enabled;
+        resetNavigation();
+    }
     private final int[] selectedSend = new int[MIXER_COLUMNS];
     private final long[] nextSendStep = new long[MIXER_COLUMNS];
     private final int[] lastSendDirection = new int[MIXER_COLUMNS];
@@ -211,9 +258,7 @@ public final class RemoteSession {
     }
 
     private static double continuousIncrement(int delta) {
-        int magnitude = Math.abs(delta);
-        if (magnitude == 1) return Math.copySign(FINE_STEP, delta);
-        return Math.copySign(TURN_STEPS[magnitude - 2] / 256.0, delta);
+        return Math.copySign(CONTINUOUS_UNITS[Math.abs(delta) - 1] / 1024.0, delta);
     }
 
     public void onMidi(int status, int data1, int data2) {
@@ -266,7 +311,16 @@ public final class RemoteSession {
             return;
         }
         if (status == 0xb0 && data1 == TRACK_RING_INDEX + 1) {
-            navigateTrack(Integer.signum(delta));
+            if (deliberate && !trackGate.accept(delta, nanoTime.getAsLong())) return;
+            int direction = Integer.signum(delta);
+            long request = ++trackRequest;
+            if (skipFx && !shiftHeld) {
+                String origin = page.trackId();
+                page.findFilteredTrack(direction, () -> request == trackRequest && Objects.equals(origin, page.trackId()),
+                        select -> navigateTrack(() -> { select.run(); return true; }));
+            } else {
+                navigateTrack(() -> page.navigateTrack(direction));
+            }
             return;
         }
         if (mode == Mode.MIXER) {
@@ -291,6 +345,7 @@ public final class RemoteSession {
             return;
         }
         if (status == 0xb0 && data1 == PAGE_RING_INDEX + 1) {
+            if (deliberate && !pageGate.accept(delta, nanoTime.getAsLong())) return;
             view = View.PAGE;
             navigationDeadline = nanoTime.getAsLong() + NAVIGATION_IDLE_MILLIS * NANOS_PER_MILLI;
             navigatePage(Integer.signum(delta));
@@ -467,6 +522,8 @@ public final class RemoteSession {
         Mode next = modes[Math.clamp(mode.ordinal() + direction, 0, modes.length - 1)];
         if (next == mode) return;
         Arrays.fill(shownScenes, null);
+        resetNavigation();
+        if (mode == Mode.LAUNCHER || next == Mode.LAUNCHER) scenes.indicate(next == Mode.LAUNCHER);
         mode = next;
         if (next == Mode.LAUNCHER) scenes.scrollTo(firstScene);
         view = View.CONTROLS;
@@ -542,7 +599,7 @@ public final class RemoteSession {
         refreshNavigationView(token);
     }
 
-    private void navigateTrack(int direction) {
+    private void navigateTrack(BooleanSupplier move) {
         long token = generation;
         if (mode != Mode.MIXER) {
             view = View.TRACK;
@@ -555,7 +612,7 @@ public final class RemoteSession {
         }
         try {
             String origin = Objects.toString(page.trackId(), "");
-            if (isReady(token) && page.navigateTrack(direction) && isReady(token)) {
+            if (isReady(token) && move.getAsBoolean() && isReady(token)) {
                 pendingTrackOrigin = origin;
                 observeTrackNavigation();
             }
@@ -665,7 +722,7 @@ public final class RemoteSession {
                 var reading = page.read(i);
                 boolean assigned = reading.usable();
                 int amount = assigned ? (int) Math.round(Math.clamp(reading.normalized(), 0.0, 1.0) * 16383) : 0;
-                rings[i] = new Ring(assigned, amount);
+                rings[i] = new Ring(assigned, assigned ? Math.max(MIN_VISIBLE_RING_AMOUNT, amount) : 0);
                 if (view == View.PARAMETER && i == detailSlot) {
                     if (assigned) {
                         String name = reading.name();
@@ -922,13 +979,13 @@ public final class RemoteSession {
         boolean muted = switches != null && switches.muted();
         int amount = available ? (int) Math.round(Math.clamp(level.normalized(), 0, 1) * 16383) : 0;
         int volumeColour = muted ? 0x140000 : available ? 0x000800 : 0;
-        var volume = new FeedbackRing(volumeColour, muted && !shiftHeld ? Math.max(1024, amount) : amount,
+        var volume = new FeedbackRing(volumeColour, (available || muted) && !shiftHeld ? Math.max(MIN_VISIBLE_RING_AMOUNT, amount) : amount,
                 available && shiftHeld);
         var solo = switchRing(switches != null, switches != null && switches.soloed(), 0x0e0800);
         if (send != null && Double.isFinite(send.normalized())) {
             int sendAmount = (int) Math.round(Math.clamp(send.normalized(), 0, 1) * 16383);
             solo = new FeedbackRing(solo.colour() == 0x0e0800 ? 0x0e0800 : 0x02000c,
-                    Math.max(1024, sendAmount), false);
+                    Math.max(MIN_VISIBLE_RING_AMOUNT, sendAmount), false);
         }
         var arm = switchRing(switches != null && switches.armAvailable(), switches != null && switches.armed(), 0x140000);
         return sendFeedbackRing(column, volume, token)
@@ -1016,6 +1073,8 @@ public final class RemoteSession {
     }
 
     private void resetDisplay() {
+        resetNavigation();
+        if (mode == Mode.LAUNCHER) scenes.indicate(false);
         displayPending = false;
         retryScheduled = false;
         retryAttempt = false;

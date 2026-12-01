@@ -10,6 +10,8 @@ The 0.0.58 release includes Device, Mixer, Transport and Launcher, a welcome scr
 
 Release 0.0.61 adds Project and Track to Remotes navigation. Hardware checks confirmed two-way edits, automatic fallback after removing the last assignment, mouse device selection and restoration after re-enabling the controller. [Remotes hardware record](docs/hardware-tests/scoped-remotes.md)
 
+Release 0.0.72 includes the Scenes launcher frame, navigation preferences, minimum LED indication and a shared encoder response for continuous controls. [Changelog](CHANGELOG.md) · [Hardware checks](docs/hardware-tests/navigation.md)
+
 The dated milestones, plans and design specs describe the builds they were written for. Their mappings, local checkpoint paths and proposed experiments can differ from the public release.
 
 ## Core user experience
@@ -157,6 +159,8 @@ Test disconnections, reopen, project reload, automation, simultaneous control fr
 - Simon chose a fixed relative step of 1/16,384 for the slowest continuous movement. Checkpoint 0.0.38 uses that step for magnitude 1 and keeps the previous response for magnitudes 2–8.
 - Simon accepted the fixed encoder response after hardware testing 0.0.38 and dropped the proposed faster-tier preferences.
 - For a Remote Control that Bitwig identifies as having a fixed set of choices, keep the existing rule of one adjacent choice per turn message, stopping at each end. With four positions, a clockwise message from position 2 selects position 3 at any speed. Several successive messages can move through several choices. A plug-in that reports a continuous range gives the extension no reliable choice count. [M2 design](docs/superpowers/specs/2026-11-23-m2-one-remote-control-design.md)
+
+Release 0.0.72-controls uses the same turn response for continuous Project, Track and Device Remotes and for Mixer volume, pan and send amounts. Levels 1–4 move by 1, 6, 12 and 22 units respectively. Levels 5–8 all move by 32 units. Each unit is 1/1024 of the parameter range. The change in dB depends on the starting position.
 
 The archived probe measured numeric readback on Tool Gain and Serum 2 Main Vol. Simon tried the later slow-medium curve and chose to use it for a while before considering further changes. [Measurement and hardware test record](docs/hardware-tests/encoder-tuning.md)
 

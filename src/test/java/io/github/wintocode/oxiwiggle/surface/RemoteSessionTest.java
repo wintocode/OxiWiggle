@@ -19,6 +19,9 @@ public final class RemoteSessionTest {
     private static final String ACK = "f000215b020153f7";
 
     public static void run() {
+        mixerVolumeCurve();
+        minimumRing();
+        deliberateScrolling();
         mediumTurnResponse();
         welcomeAndAbout();
         mixerModeSelector();
@@ -72,14 +75,13 @@ public final class RemoteSessionTest {
         var f = new SessionFixture();
         f.session.start();
         f.session.onSysex(ACK);
-        double[] steps = {1.0 / 16384, 3.5 / 256, 7.0 / 256, 10.0 / 256,
-                13.5 / 256, 16.5 / 256, 19.25 / 256, 24.0 / 256};
-        for (int i = 0; i < steps.length; i++) {
+        int[] units = {1, 6, 12, 22, 32, 32, 32, 32};
+        for (int i = 0; i < units.length; i++) {
             int magnitude = i + 1;
             f.session.onMidi(0xb0, 1, magnitude);
             f.session.onMidi(0xb0, 1, 128 - magnitude);
-            Checks.that(f.increments.get(2 * i) == steps[i]
-                    && f.increments.get(2 * i + 1) == -steps[i], "turn response at " + magnitude);
+            Checks.that(f.increments.get(2 * i) == (units[i] / 1024.0)
+                    && f.increments.get(2 * i + 1) == -(units[i] / 1024.0), "turn response at " + magnitude);
         }
     }
 
@@ -214,7 +216,7 @@ public final class RemoteSessionTest {
         f.session.flush();
         assertParameter(assertSelectionScreen(f), "Drums / Pan", "C");
         f.session.onMidi(0x90, 16, 0);
-        Checks.that(f.mixerEdits.equals(List.of("0 volume " + 10.0 / 256, "0 pan " + -3.5 / 256)),
+        Checks.that(f.mixerEdits.equals(List.of("0 volume " + 22.0 / 1024, "0 pan " + -6.0 / 1024)),
                 "turn writes volume and Shift-turn writes pan");
         f.session.onMidi(0x80, 0, 0);
         f.session.onMidi(0x90, 0, 127);
@@ -259,9 +261,9 @@ public final class RemoteSessionTest {
             f.session.onMidi(0xb0, column + 1, 1);
         }
         f.session.onMidi(0x80, 16, 0);
-        double step = 1.0 / 16384;
+        double step = 1.0 / 1024;
         for (int column = 0; column < 4; column++) {
-            Checks.that(f.mixerEdits.get(column).equals(column + " volume " + step), "volume column " + column);
+            Checks.that(f.mixerEdits.get(column).equals(column + " volume " + 1.0 / 1024), "volume column " + column);
             Checks.that(f.mixerEdits.get(column + 4).equals(column + " pan " + step), "pan column " + column);
         }
         for (int button = 0; button < 12; button++) {
@@ -320,7 +322,7 @@ public final class RemoteSessionTest {
         f.session.onMidi(0xb0, 5, 1);
         f.session.onMidi(0xb0, 6, 0x7f);
         Checks.that(f.mixerEdits.equals(List.of("0 send 1", "1 send 0")), "columns edit their own send");
-        Checks.that(f.sendDeltas.equals(List.of(1.0 / 16384, -1.0 / 16384)),
+        Checks.that(f.sendDeltas.equals(List.of(1.0 / 1024, -1.0 / 1024)),
                 "send amount uses the fine step in both directions");
         f.session.onMidi(0xb0, 8, 1);
         Checks.equal(2, f.mixerEdits.size());
@@ -352,7 +354,7 @@ public final class RemoteSessionTest {
         f.selectTrack(1);
         f.session.flush();
         f.session.onMidi(0xb0, 1, 1);
-        Checks.that(f.mixerEdits.equals(List.of("1 volume " + 1.0 / 16384)),
+        Checks.that(f.mixerEdits.equals(List.of("1 volume " + 1.0 / 1024)),
                 "level writes resume on the newly displayed track");
     }
 
@@ -382,7 +384,7 @@ public final class RemoteSessionTest {
         f.selectTrack(4);
         f.session.flush();
         f.session.onMidi(0xb0, 4, 1);
-        Checks.that(f.mixerEdits.equals(List.of("1 volume " + 1.0 / 16384, "4 volume " + 1.0 / 16384)),
+        Checks.that(f.mixerEdits.equals(List.of("1 volume " + 1.0 / 1024, "4 volume " + 1.0 / 1024)),
                 "edits resume in the aligned bank, including when the selected track is in the last column");
     }
 
@@ -406,7 +408,7 @@ public final class RemoteSessionTest {
             f.session.flush();
             Checks.equal(modeRings + 1, f.modeRings.size());
             f.session.onMidi(0xb0, 1, 1);
-            Checks.that(f.mixerEdits.equals(List.of("0 volume " + 1.0 / 16384)),
+            Checks.that(f.mixerEdits.equals(List.of("0 volume " + 1.0 / 1024)),
                     "Mixer enables the current track after returning to the origin");
         }
     }
@@ -428,7 +430,7 @@ public final class RemoteSessionTest {
         f.selectTrack(1);
         f.session.flush();
         f.session.onMidi(0xb0, 1, 1);
-        Checks.that(f.mixerEdits.equals(List.of("1 volume " + 1.0 / 16384)),
+        Checks.that(f.mixerEdits.equals(List.of("1 volume " + 1.0 / 1024)),
                 "Mixer edits follow navigation started in Device mode");
     }
 
@@ -466,14 +468,14 @@ public final class RemoteSessionTest {
         f.session.onMidi(0xb0, 1, 0x78);
         f.session.onMidi(0xb0, 2, 1);
         f.session.onMidi(0x90, 0, 127);
-        Checks.that(f.increments.equals(List.of(1.0 / 16384, -24.0 / 256)), "live continuous changes");
+        Checks.that(f.increments.equals(List.of(1.0 / 1024, -32.0 / 1024)), "live continuous changes");
         var other = new java.util.ArrayList<Double>();
         f.target = other;
         f.readSlot(true, 0);
         f.session.flush();
         Checks.equal(0, other.size());
         f.session.onMidi(0xb0, 1, 1);
-        Checks.that(other.equals(List.of(1.0 / 16384)), "new target at minimum");
+        Checks.that(other.equals(List.of(1.0 / 1024)), "new target at minimum");
         f.readSlot(false, 0.5);
         f.session.onMidi(0xb0, 1, 1);
         f.readSlot(true, Double.NaN);
@@ -502,12 +504,12 @@ public final class RemoteSessionTest {
         for (int cc : new int[] {1, 8, 4, 2, 3, 5, 6, 7}) {
             f.session.onMidi(0xb0, cc, cc == 8 ? 0x78 : 8);
         }
-        Checks.that(f.increments.equals(List.of(24.0 / 256)), "first continuous slot");
+        Checks.that(f.increments.equals(List.of(32.0 / 1024)), "first continuous slot");
         for (int i = 1; i < 8; i++) {
             double expected = switch (i) {
                 case 3 -> 1;
                 case 7 -> -1.0 / 15;
-                default -> 24.0 / 256;
+                default -> 32.0 / 1024;
             };
             Checks.that(f.otherTargets.get(i - 1).equals(List.of(expected)), "live edits for slot " + i);
         }
@@ -650,7 +652,7 @@ public final class RemoteSessionTest {
         f.acknowledgeAndDismissWelcome(ACK);
         f.session.flush();
         String assignedLabel = f.sentHex().get(1);
-        Checks.that(f.sentHex().get(2).equals("f000215b020106040000000800000000f7"), "clamped green minimum");
+        Checks.that(f.sentHex().get(2).equals("f000215b020106040000000800080000f7"), "clamped green minimum");
         f.readSlot(false, 0);
         f.session.flush();
         Checks.equal(15, f.sentHex().size());
@@ -881,7 +883,7 @@ public final class RemoteSessionTest {
         f.session.flush();
         Checks.that(f.deviceDirections.equals(List.of(1)), "one device move");
         Checks.that(f.pageDirections.isEmpty() && f.increments.isEmpty(), "old page and target untouched");
-        Checks.that(destination.equals(List.of(1.0 / 16384)), "new target with same page title");
+        Checks.that(destination.equals(List.of(1.0 / 1024)), "new target with same page title");
         String firstDeviceScreen = assertSelectionScreen(f);
         Checks.that(firstDeviceScreen.equals(HexFormat.of().formatHex(E16Protocol.framebufferPrefixed(
                 SelectionScreen.render("DEVICE", "Mixwave Teezio Azul")))),
@@ -1071,6 +1073,64 @@ public final class RemoteSessionTest {
         }
     }
 
+    private static void mixerVolumeCurve() {
+        var f = new SessionFixture();
+        f.session.start();
+        f.acknowledgeAndDismissWelcome(ACK);
+        f.session.onMidi(0xb0, 16, 1);
+        f.session.flush();
+        int[] units = {1, 6, 12, 22, 32, 32, 32, 32};
+        for (int level = 1; level <= units.length; level++) {
+            double step = units[level - 1] / 1024.0;
+            f.session.onMidi(0xb0, 1, level);
+            Checks.that(f.mixerEdits.getLast().equals("0 volume " + step), "clockwise level " + level);
+            f.session.onMidi(0xb0, 1, 128 - level);
+            Checks.that(f.mixerEdits.getLast().equals("0 volume " + -step), "anticlockwise level " + level);
+        }
+    }
+
+    private static void minimumRing() {
+        var f = new SessionFixture();
+        f.session.start();
+        f.acknowledgeAndDismissWelcome(ACK);
+        f.readSlot(true, 0);
+        f.session.flush();
+        var minimum = HexFormat.of().formatHex(E16Protocol.ringPrefixed(0, 0, 8, 0, 1024, false));
+        Checks.that(f.sentHex().contains(minimum), "assigned remote visible at zero");
+        Checks.that(f.sentHex().contains(HexFormat.of().formatHex(
+                E16Protocol.ringPrefixed(1, 0, 0, 0, 0, false))), "empty remote dark");
+        f.mixerNormalized = 0;
+        int before = f.sentHex().size();
+        f.session.onMidi(0xb0, 16, 1);
+        f.session.flush();
+        Checks.that(f.sentHex().subList(before, f.sentHex().size()).contains(minimum), "unmuted volume visible at zero");
+    }
+
+    private static void deliberateScrolling() {
+        var f = new SessionFixture();
+        f.session.setDeliberate(true);
+        f.session.start();
+        f.acknowledgeAndDismissWelcome(ACK);
+        f.session.onMidi(0xb0, 13, 8);
+        f.session.onMidi(0xb0, 15, 1);
+        Checks.that(f.pageDirections.isEmpty() && f.trackDirections.isEmpty(), "first message only arms its knob");
+        f.session.onMidi(0xb0, 13, 1);
+        f.session.onMidi(0xb0, 15, 1);
+        f.advanceTo(149);
+        f.session.onMidi(0xb0, 13, 1);
+        f.session.onMidi(0xb0, 13, 1);
+        Checks.equal(1, f.pageDirections.size());
+        f.advanceTo(150);
+        f.session.onMidi(0xb0, 13, 1);
+        f.session.onMidi(0xb0, 13, 1);
+        f.session.onMidi(0xb0, 13, 1);
+        f.session.onMidi(0xb0, 13, 127);
+        Checks.equal(2, f.pageDirections.size());
+        f.session.onMidi(0xb0, 13, 127);
+        Checks.that(f.pageDirections.equals(List.of(1, 1, -1)), "fresh pair on reversal");
+        Checks.that(f.trackDirections.equals(List.of(1)), "independent track gate");
+    }
+
     private static void pageNavigationShowsLiveControls() {
         var f = new SessionFixture();
         f.session.start();
@@ -1084,6 +1144,7 @@ public final class RemoteSessionTest {
         f.session.onMidi(0xb0, 13, 0);
         f.session.onMidi(0xb0, 13, 9);
         Checks.equal(0, f.pageDirections.size());
+        f.session.setDeliberate(false);
         f.pageTurn = () -> f.setTitle("Selected");
         for (int value : new int[] {1, 8, 0x7f, 0x78}) f.session.onMidi(0xb0, 13, value);
         Checks.that(f.pageDirections.equals(List.of(1, 1, -1, -1)), "one step per turn");
@@ -1097,7 +1158,7 @@ public final class RemoteSessionTest {
         f.setTitle("Mouse selection");
         f.readSlot(0, "Mix", true, 0.75, -1);
         f.session.onMidi(0xb0, 1, 8);
-        Checks.that(f.increments.equals(List.of(24.0 / 256)), "parameter remains editable");
+        Checks.that(f.increments.equals(List.of(32.0 / 1024)), "parameter remains editable");
         f.session.flush();
         var frames = f.sentHex();
         assertParameter(frames.get(frames.size() - 2), "Mix", "75%");

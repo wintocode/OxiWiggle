@@ -1,5 +1,9 @@
 package io.github.wintocode.oxiwiggle.surface;
 
+import java.util.function.Consumer;
+
+import java.util.function.BooleanSupplier;
+
 public interface RemotePage {
     int SLOT_COUNT = 8;
 
@@ -23,6 +27,7 @@ public interface RemotePage {
     String trackName();
     String trackId();
     PagePosition trackPosition();
+    void findFilteredTrack(int direction, BooleanSupplier current, Consumer<Runnable> found);
     boolean navigateTrack(int direction);
     void toggleTrackGroup();
     Reading read(int index);

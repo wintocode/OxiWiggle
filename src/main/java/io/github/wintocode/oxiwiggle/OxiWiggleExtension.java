@@ -31,6 +31,12 @@ public final class OxiWiggleExtension extends ControllerExtension {
         }, host::scheduleTask, host::requestFlush, host::println, host::errorln, System::nanoTime, page, mixer, transport, scenes,
                 getExtensionDefinition().getVersion());
         session = activeSession;
+        var preferences = host.getPreferences();
+        preferences.getEnumSetting("Page and track scrolling", "Navigation",
+                new String[]{"Deliberate", "Standard"}, "Deliberate")
+                .addValueObserver(value -> activeSession.setDeliberate("Deliberate".equals(value)));
+        preferences.getBooleanSetting("Skip FX and Master when selecting tracks", "Navigation", false)
+                .addValueObserver(activeSession::setSkipFx);
         mixer.observe(activeSession::onSlotChanged, activeSession::onMixerTargetChanged);
         scenes.observe(activeSession::onLauncherChanged);
         transport.observe(activeSession::onTransportChanged);

@@ -1,5 +1,9 @@
 package io.github.wintocode.oxiwiggle.bitwig;
 
+import java.util.function.Consumer;
+
+import java.util.function.BooleanSupplier;
+
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
 import com.bitwig.extension.controller.api.CursorTrack;
@@ -12,6 +16,8 @@ import io.github.wintocode.oxiwiggle.surface.RemotePage;
 import java.util.function.BiConsumer;
 
 public final class BitwigRemotePage implements RemotePage {
+    private final ControllerHost host;
+    private final TrackBank candidateBank;
     private final CursorTrack track;
     private final PinnableCursorDevice device;
     private final CursorRemoteControlsPage page;
@@ -27,6 +33,13 @@ public final class BitwigRemotePage implements RemotePage {
 
     public BitwigRemotePage(ControllerHost host, CursorTrack track) {
         this.track = track;
+        this.host = host;
+        candidateBank = host.createTrackBank(1, 0, 0, true);
+        candidateBank.setContentFilter(TrackBankContentFilter.ALL_VISIBLE_CHANNELS);
+        candidateBank.setShouldShowClipLauncherFeedback(false);
+        candidateBank.scrollPosition().markInterested();
+        candidateBank.getItemAt(0).exists().markInterested();
+        candidateBank.getItemAt(0).trackType().markInterested();
         visibleTracks = host.createTrackBank(1, 0, 0, true);
         visibleTracks.setContentFilter(TrackBankContentFilter.ALL_VISIBLE_CHANNELS);
         visibleTracks.followCursorTrack(track);
@@ -209,6 +222,32 @@ public final class BitwigRemotePage implements RemotePage {
     @Override public PagePosition trackPosition() {
         if (!track.exists().get()) return new PagePosition(-1, 0);
         return new PagePosition(visibleTracks.scrollPosition().get(), visibleTracks.itemCount().get());
+    }
+
+    @Override public void findFilteredTrack(int direction, BooleanSupplier current,
+                                            Consumer<Runnable> found) {
+        PagePosition origin = trackPosition();
+        if (origin.index() >= 0) seek(origin.index() + direction, direction, current, found);
+    }
+
+    private void seek(int index, int direction, BooleanSupplier current,
+                      Consumer<Runnable> found) {
+        if (!current.getAsBoolean() || index < 0 || index >= visibleTracks.itemCount().get()) return;
+        candidateBank.scrollPosition().set(index);
+        host.scheduleTask(() -> checkCandidate(index, direction, current, found, 10), 20);
+    }
+
+    private void checkCandidate(int index, int direction, BooleanSupplier current,
+                                Consumer<Runnable> found, int retries) {
+        if (!current.getAsBoolean()) return;
+        var item = candidateBank.getItemAt(0);
+        String type = item.trackType().get();
+        if (candidateBank.scrollPosition().get() != index || !item.exists().get() || type.isEmpty()) {
+            if (retries > 0) host.scheduleTask(() -> checkCandidate(index, direction, current, found, retries - 1), 20);
+            return;
+        }
+        if ("Effect".equals(type) || "Master".equals(type)) seek(index + direction, direction, current, found);
+        else found.accept(() -> track.selectChannel(item));
     }
 
     @Override public boolean navigateTrack(int direction) {

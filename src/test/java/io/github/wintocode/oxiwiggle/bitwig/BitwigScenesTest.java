@@ -9,15 +9,19 @@ import java.util.List;
 
 public final class BitwigScenesTest {
     public static void run() {
+        var sceneFrame = new ArrayList<Boolean>();
+        var trackFrame = new ArrayList<Boolean>();
         var launched = new ArrayList<Integer>();
         // Eleven scenes, with the final eight-slot host window starting at scene 4.
         SceneBank bank = stub(SceneBank.class, (proxy, method, args) -> switch (method.getName()) {
             case "getItemAt" -> scene(3 + (int) args[0]);
+            case "setIndication" -> sceneFrame.add((boolean) args[0]);
             case "launch" -> launched.add((int) args[0]);
             default -> throw new AssertionError(method);
         });
         var recorded = new ArrayList<Integer>();
         TrackBank tracks = stub(TrackBank.class, (proxy, method, args) -> switch (method.getName()) {
+            case "setShouldShowClipLauncherFeedback" -> trackFrame.add((boolean) args[0]);
             case "sceneBank" -> bank;
             case "itemCount" -> stub(IntegerValue.class, (p, m, a) -> 4);
             case "getItemAt" -> recordingTrack((int) args[0], recorded);
@@ -34,6 +38,9 @@ public final class BitwigScenesTest {
         });
         ControllerHost host = stub(ControllerHost.class, (p, m, a) -> project);
         var scenes = new BitwigScenes(host, transport);
+        scenes.indicate(true);
+        scenes.indicate(false);
+        Checks.that(sceneFrame.equals(List.of(false, true, false)) && trackFrame.equals(sceneFrame), "bank indication");
         Checks.that("Outro".equals(scenes.name(10)) && scenes.name(11) == null, "partial page names");
         Checks.that(scenes.record(8).equals("R1 Record requested") && recorded.equals(List.of(0, 3)), "record empty armed slots");
         Checks.that(scenes.record(11).equals("R2 Scene unavailable"), "missing scene");

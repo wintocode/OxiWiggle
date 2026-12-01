@@ -166,7 +166,7 @@ public final class TransportSessionTest {
         button(f, 15, false);
         Checks.that(!f.groupExpanded, "global group button works in Mixer");
         f.session.onMidi(0xb0, 2, 1);
-        Checks.that(f.mixerEdits.equals(List.of("1 volume " + 1.0 / 16384)), "Mixer follows Transport selection");
+        Checks.that(f.mixerEdits.equals(List.of("1 volume " + 1.0 / 1024)), "Mixer follows Transport selection");
         mode(f, 1);
         shift(f, true);
         button(f, 11, true);

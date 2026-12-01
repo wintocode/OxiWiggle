@@ -6,7 +6,7 @@ You can also mix four tracks side by side, control the Arranger and launch scene
 
 ## Installation
 
-The release download is ready to use. You can skip the source build and JDK setup.
+The release download is ready to use. [What’s changed](CHANGELOG.md). You can skip the source build and JDK setup.
 
 1. Download [OxiWiggle.bwextension from the latest release](https://github.com/wintocode/OxiWiggle/releases/latest/download/OxiWiggle.bwextension) and connect the E16 over USB.
 2. Drag `OxiWiggle.bwextension` onto Bitwig Studio. On macOS you can also quit Bitwig, copy the file to `~/Documents/Bitwig Studio/Extensions/`, then reopen Bitwig.
@@ -19,15 +19,27 @@ The hardware setup used during development was macOS, Bitwig Studio 6.1.7 and E1
 
 The two rightmost knobs on the bottom row work the same way in every mode. **Turn 15 to select a track**, or press it to expand or collapse a selected group. **Turn 16 to select a mode**, clockwise through Remotes, Mixer, Transport and Scenes. Press **16** in any mode to show About and the installed version. Press any knob (or Shift) to close it and return to the same mode. The closing press only dismisses About.
 
+### Navigation preferences
+
+Open **Settings → Controllers → OxiWiggle → Navigation**. **Page and track scrolling** defaults to **Deliberate**. Each step takes two encoder messages in the same direction, including the first step. Reversing starts a fresh pair. During a continuous turn, knob 13 in Remotes and knob 15 in all modes advance at most once every 150 ms. Choose **Standard** for one step per encoder message.
+
+Enable **Skip FX and Master when selecting tracks** to skip those tracks with knob 15. Group tracks remain selectable. Hold **Shift** while turning 15 to reach FX and Master. This preference defaults to off.
+
+Scenes mode requests a Bitwig Clip Launcher frame covering the scene buttons shown on the OLED. To show the frame, click the E16 controller icon in Bitwig’s top toolbar and enable **Show frame in Clip Launcher**. Turn 13 to move the window or leave Scenes to clear the frame. The nine-scene hardware check confirmed that the frame follows the OLED from scenes 1–8 to 2–9 and clears when you leave Scenes. [Hardware checks](docs/hardware-tests/navigation.md)
+
 ### Remotes
 
-Turn knobs **1–8** to edit the eight Remote Controls in the order shown on the OLED. While you turn, the display shows the parameter name and formatted value. Turn slowly for fine adjustments or quickly for larger sweeps. For parameters that Bitwig identifies as a list of choices, slow turns let you select adjacent entries.
+Assigned Remotes, unmuted track volumes and assigned sends show one LED segment at minimum. Empty Remote slots stay dark.
 
-In build **0.0.61**, turn **14** to move through **Project → Track → devices**. The heading identifies the target, for example `Remotes - Track` or `Remotes - Serum2`. Project and Track appear when at least one page has an assignment. If you land on an empty page, turn **13** to reach the populated one. The page name appears briefly above its eight controls.
+Turn knobs **1–8** to edit the eight Remote Controls in the order shown on the OLED. While you turn, the display shows the parameter name and formatted value. Turn slowly for fine adjustments or quickly for larger sweeps. For parameters that Bitwig identifies as a list of choices, each turn message selects one adjacent entry.
+
+Turn **14** to move through **Project → Track → devices**. The heading identifies the target, for example `Remotes - Track` or `Remotes - Serum2`. Project and Track appear when at least one page has an assignment. If you land on an empty page, turn **13** to reach the populated one. The page name appears briefly above its eight controls.
 
 Selecting a device with the mouse brings its remotes back to the E16. Project remotes also work on tracks with no devices, so you can keep controlling a project assignment from an empty track. [E16 hardware checks](docs/hardware-tests/scoped-remotes.md)
 
 ### Mixer
+
+OxiWiggle uses the same turn response for continuous Project, Track and Device Remotes and for Mixer volume, pan and send amounts. Levels 1–4 move by 1, 6, 12 and 22 units respectively. Levels 5–8 all move by 32 units. Each unit is 1/1024 of the parameter range. The change in dB depends on the starting position.
 
 Each physical column controls the track named above it on the OLED. For example, knobs **1, 5 and 9** all act on the leftmost displayed track. The four-track window follows track selection, so the selected track can sit anywhere in the window.
 

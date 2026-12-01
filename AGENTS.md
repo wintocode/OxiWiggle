@@ -76,7 +76,8 @@ Only after this works should the implementation advance to parameter bindings an
 ## Current controller mapping
 
 - Knob 16 selects Device, Mixer, Transport or Launcher. Its press opens About and any button press dismisses it. Knob 15 selects tracks on every page and its click toggles group expansion.
-- Device uses knobs 1–8 for Remote Controls, 13 for pages and 14 for devices. Knobs 9–12 are spare in Device.
+- Deliberate navigation requires two same-direction messages per step and gates Remotes page and global track turns independently at 150 ms by default. Standard restores per-message navigation. Optional FX/Master filtering applies to ordinary track turns. Shift-turn selects across all visible tracks. Scenes requests launcher feedback only while active.
+- Remotes uses knobs 1–8 for Remote Controls, 13 for pages and 14 for devices. Knobs 9–12 are spare in Device.
 - Launcher shows eight scenes at a time. Press 1–8 to launch, press 9 to stop playback and Shift-press 1–8 to record empty slots on armed tracks. Recording starts playback from stopped. With no armed tracks, playback stays stopped. Turn 13 to scroll by one scene or Shift-turn to jump up to eight. Clamp at the last full window.
 - Transport uses knobs 1–12 for Arranger controls. Shift-click 11/12 toggles punch in/out. See `docs/hardware-tests/transport.md` for the complete map.
 - Mixer uses four track columns. The top row turns volume, Shift-turns pan and clicks mute. The middle row turns send amount, Shift-turns send selection and clicks solo. Third-row clicks arm tracks.

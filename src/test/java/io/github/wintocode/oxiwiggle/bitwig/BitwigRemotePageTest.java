@@ -18,6 +18,8 @@ public final class BitwigRemotePageTest {
     private final Map<Object, Double> edits = new IdentityHashMap<>();
     private final Map<Object, Object> observers = new IdentityHashMap<>();
     private final Queue<Runnable> tasks = new ArrayDeque<>();
+    private final List<com.bitwig.extension.controller.api.TrackBank> banks = new ArrayList<>();
+    private int selections;
     private final ControllerHost host = proxy(ControllerHost.class);
     private final CursorTrack track = proxy(CursorTrack.class);
     private final PinnableCursorDevice device = track.createCursorDevice();
@@ -32,7 +34,14 @@ public final class BitwigRemotePageTest {
             switch (method.getName()) {
                 case "addValueObserver" -> { observers.put(self, args[0]); return null; }
                 case "scheduleTask" -> { tasks.add((Runnable) args[0]); return null; }
-                case "markInterested", "setContentFilter", "followCursorTrack" -> { return null; }
+                case "createTrackBank" -> {
+                    var bank = proxy(com.bitwig.extension.controller.api.TrackBank.class);
+                    banks.add(bank);
+                    return bank;
+                }
+                case "selectChannel" -> { selections++; return null; }
+                case "getItemAt" -> { return children.computeIfAbsent("item" + args[0], ignored -> proxy(Track.class)); }
+                case "setShouldShowClipLauncherFeedback", "markInterested", "setContentFilter", "followCursorTrack" -> { return null; }
                 case "get" -> { return reads.get(self).get(); }
                 case "set" -> { reads.put(self, () -> args[0]); return null; }
                 case "inc" -> { edits.merge(self, (double) args[0], Double::sum); return null; }
@@ -97,7 +106,31 @@ public final class BitwigRemotePageTest {
     }
 
     public static void run() {
-        new BitwigRemotePageTest().verify();
+        var test = new BitwigRemotePageTest();
+        test.verify();
+        test.filteredTracks();
+    }
+
+    private void filteredTracks() {
+        var candidates = banks.get(0);
+        var visible = banks.get(1);
+        var types = List.of("Audio", "Effect", "Group", "Master");
+        reads.put(visible.itemCount(), types::size);
+        reads.put(visible.scrollPosition(), () -> 0);
+        reads.put(candidates.getItemAt(0).exists(), () -> true);
+        reads.put(candidates.getItemAt(0).trackType(), () -> types.get(candidates.scrollPosition().get()));
+        adapter.findFilteredTrack(1, () -> true, Runnable::run);
+        settle();
+        Checks.equal(1, selections);
+        Checks.equal(2, candidates.scrollPosition().get());
+        reads.put(visible.scrollPosition(), () -> 2);
+        adapter.findFilteredTrack(1, () -> true, Runnable::run);
+        settle();
+        Checks.equal(1, selections);
+        adapter.findFilteredTrack(-1, () -> true, Runnable::run);
+        settle();
+        Checks.equal(2, selections);
+        Checks.equal(0, candidates.scrollPosition().get());
     }
 
     private void verify() {
@@ -136,7 +169,7 @@ public final class BitwigRemotePageTest {
         tasks.remove().run();
         trackPages[1] = false;
         reads.put(track.channelId(), () -> "next-track");
-        var bank = host.createTrackBank(1, 0, 0, true);
+        var bank = banks.get(1);
         reads.put(bank.itemCount(), () -> 2);
         reads.put(bank.scrollPosition(), () -> 1);
         ((StringValueChangedCallback) observers.get(track.channelId())).valueChanged("next-track");

@@ -1,5 +1,9 @@
 package io.github.wintocode.oxiwiggle.support;
 
+import java.util.function.Consumer;
+
+import java.util.function.BooleanSupplier;
+
 import io.github.wintocode.oxiwiggle.display.PageText;
 import io.github.wintocode.oxiwiggle.surface.RemoteSession;
 import io.github.wintocode.oxiwiggle.surface.RemotePage;
@@ -19,6 +23,7 @@ public final class SessionFixture {
     private final List<String> sent = new ArrayList<>();
     private final List<String> errors = new ArrayList<>();
     private final Map<Integer, Runnable> hooks = new HashMap<>();
+    public boolean sceneFrame;
     private long now, order;
     private int flushRequests, failOnSend;
     private boolean failNextSchedule;
@@ -70,6 +75,9 @@ public final class SessionFixture {
                 @Override public String trackName() { return trackName; }
                 @Override public String trackId() { return "track-" + trackIndex; }
                 @Override public PagePosition trackPosition() { return new PagePosition(trackIndex, trackCount); }
+                public void findFilteredTrack(int direction, BooleanSupplier current, Consumer<Runnable> found) {
+                    if (current.getAsBoolean()) found.accept(() -> navigateTrack(direction));
+                }
                 @Override public boolean navigateTrack(int direction) {
                     trackDirections.add(direction);
                     int previous = trackIndex;
@@ -146,6 +154,7 @@ public final class SessionFixture {
 
                 @Override public Snapshot read() { return transportState; }
             }, new SceneWindow() {
+                public void indicate(boolean active) { sceneFrame = active; }
                 public int count() { return sceneCount; }
                 public void scrollTo(int first) {}
                 public String name(int index) { return "Scene " + (index + 1); }
@@ -166,6 +175,8 @@ public final class SessionFixture {
     }
 
     public SessionFixture() {
+        // General session tests exercise navigation commands individually.
+        session.setDeliberate(false);
         for (int i = 1; i < RemotePage.SLOT_COUNT; i++) otherTargets.add(new ArrayList<>());
         java.util.Arrays.fill(readings, new RemotePage.Reading("", false, 0, 0));
         readings[0] = new RemotePage.Reading("", true, 0.5, -1);

@@ -25,6 +25,7 @@ public final class BitwigScenes implements SceneWindow {
         tracks = host.getProject().getRootTrackGroup().createMainTrackBank("launcher-record", "Launcher recording",
                 RECORD_TRACKS, 0, SIZE, TrackBankContentFilter.ALL_CHANNELS, false);
         bank = tracks.sceneBank();
+        indicate(false);
     }
 
     public void observe(Runnable changed) {
@@ -50,6 +51,11 @@ public final class BitwigScenes implements SceneWindow {
             scene.sceneIndex().addValueObserver(ignored -> changed.run());
             scene.name().addValueObserver(ignored -> changed.run());
         }
+    }
+
+    public void indicate(boolean active) {
+        tracks.setShouldShowClipLauncherFeedback(active);
+        bank.setIndication(active);
     }
 
     public int count() { return bank.itemCount().get(); }
