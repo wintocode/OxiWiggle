@@ -1,5 +1,7 @@
 package io.github.wintocode.oxiwiggle.bitwig;
 
+import io.github.wintocode.oxiwiggle.surface.SurfaceColours;
+
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.Parameter;
 import com.bitwig.extension.controller.api.Send;
@@ -44,6 +46,7 @@ public final class BitwigMixerBank implements MixerBank {
         bank.itemCount().addValueObserver(ignored -> targetChanged.run());
         for (int i = 0; i < tracks.length; i++) {
             Track track = tracks[i];
+            track.color().addValueObserver((r, g, b) -> changed.run());
             for (Send send : sends[i]) {
                 send.exists().addValueObserver(ignored -> changed.run());
                 send.isEnabled().markInterested();
@@ -72,6 +75,11 @@ public final class BitwigMixerBank implements MixerBank {
         selectedColumn = position.index() - requestedStart;
         selectedTrackId = trackId;
         if (bank.scrollPosition().get() != requestedStart) bank.scrollPosition().set(requestedStart);
+    }
+
+    @Override public int trackColour(int column) {
+        var colour = tracks[column].color();
+        return SurfaceColours.rgb(colour.red(), colour.green(), colour.blue());
     }
 
     @Override public Strip read(int column) {

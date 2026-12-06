@@ -98,3 +98,5 @@ The user's preferred page name `PERFORM` is a convention, **not a hard-coded dep
 ## Communication style
 
 Be concise, technically precise, and candid about uncertainties. Prefer a working, measurable proof of concept over speculative claims or a large untested implementation.
+
+Summarize user feedback in your own words when documenting issues or feature ideas. Keep verbatim user comments out of repository files.

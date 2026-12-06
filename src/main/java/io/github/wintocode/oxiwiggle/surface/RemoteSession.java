@@ -34,8 +34,6 @@ public final class RemoteSession {
     private static final int MODE_RING_INDEX = 15;
     private static final int MIN_VISIBLE_RING_AMOUNT = 1024;
     private static final int NAVIGATION_RING_SEGMENTS = 16;
-    private static final int NAVIGATION_RING_PURPLE = 0x070316;
-    private static final int NAVIGATION_RING_ORANGE = 0x160502;
     private enum View { CONTROLS, PAGE, PARAMETER, DEVICE, TRACK, RECORD_NOTICE, LOOP }
     private record Selection(View view, String name, String value) {
         Selection(View view, String name) { this(view, name, ""); }
@@ -61,8 +59,12 @@ public final class RemoteSession {
     private final TransportControls transport;
     private final SceneWindow scenes;
     private final byte[] aboutPixels;
+    private final SurfaceColours colours = new SurfaceColours();
+    private boolean followTrackColours;
+    private int colourContext;
     private boolean welcome;
     private boolean aboutOpen;
+    private boolean paletteOpen;
     private final boolean[] consumedPress = new boolean[17];
     private int firstScene;
     private String recordNotice = "";
@@ -159,6 +161,7 @@ public final class RemoteSession {
                          Consumer<String> log, Consumer<String> error, LongSupplier nanoTime, RemotePage page,
                          MixerBank mixer, TransportControls transport, SceneWindow scenes, String version) {
         aboutPixels = AboutScreen.render(version);
+
         this.output = Objects.requireNonNull(output);
         this.scheduler = Objects.requireNonNull(scheduler);
         this.requestFlush = Objects.requireNonNull(requestFlush);
@@ -232,6 +235,25 @@ public final class RemoteSession {
         onSlotChanged();
     }
 
+    public void setColour(int index, int rgb) {
+        colours.set(index, rgb);
+        invalidateColours();
+        onSlotChanged();
+    }
+
+    public void setFollowTrackColours(boolean follow) {
+        followTrackColours = follow;
+        invalidateColours();
+        onSlotChanged();
+    }
+
+    private void invalidateColours() {
+        Arrays.fill(sentRings, null);
+        Arrays.fill(sentFeedbackRings, null);
+        sentModeRing = null;
+        sentTrackProgress = sentDeviceProgress = sentPageProgress = -1;
+    }
+
     public void onSelectionChanged() {
         observeTrackNavigation();
         if (mode == Mode.DEVICE && view == View.PARAMETER) view = View.CONTROLS;
@@ -276,7 +298,13 @@ public final class RemoteSession {
                 if ((data1 < controlButtonsHeld.length && controlButtonsHeld[data1])
                         || (data1 == TRACK_RING_INDEX && trackButtonHeld) || (data1 == 16 && shiftHeld)) return;
                 consumedPress[data1] = true;
-                aboutOpen = !aboutOpen;
+                if (aboutOpen && !paletteOpen && data1 == MODE_RING_INDEX) {
+                    paletteOpen = true;
+                } else {
+                    aboutOpen = !aboutOpen;
+                    paletteOpen = false;
+                }
+                invalidateColours();
                 Arrays.fill(pendingMixerClicks, null);
                 onSlotChanged();
                 return;
@@ -680,6 +708,11 @@ public final class RemoteSession {
         displayPending = false;
         flushing = true;
         try {
+            int context = Objects.hash(page.remoteScope(), page.trackColour());
+            if (context != colourContext) {
+                colourContext = context;
+                invalidateColours();
+            }
             Mode activeMode = mode;
             if (renderedMode != activeMode) {
                 invalidateScreen();
@@ -691,7 +724,16 @@ public final class RemoteSession {
                 renderedMode = activeMode;
             }
             if (aboutOpen) {
-                sendScreen(aboutPixels, token);
+                if (paletteOpen) {
+                    byte[] pixels = AboutScreen.colourPalette();
+                    int[] palette = java.util.stream.IntStream.range(0, 6).map(colours::get).toArray();
+                    for (int i = 0; i < palette.length; i++) {
+                        if (!sendFeedbackRing(i, new FeedbackRing(palette[i], 16383, false), token)) return;
+                    }
+                    sendScreen(pixels, token);
+                } else {
+                    sendScreen(aboutPixels, token);
+                }
                 return;
             }
             if (activeMode == Mode.MIXER) {
@@ -755,7 +797,8 @@ public final class RemoteSession {
                 var ring = rings[i];
                 if (!ring.equals(sentRings[i])) {
                     sentRings[i] = null;
-                    output.send(E16Protocol.ringPrefixed(i, 0, ring.assigned() ? 8 : 0, 0, ring.amount(), false));
+                    int colour = ring.assigned() ? modeColour() : 0;
+                    output.send(E16Protocol.ringPrefixed(i, colour >> 16, colour >> 8 & 255, colour & 255, ring.amount(), false));
                     if (!isReady(token)) return;
                     sentRings[i] = ring;
                 }
@@ -978,13 +1021,14 @@ public final class RemoteSession {
         boolean available = level != null && level.usable();
         boolean muted = switches != null && switches.muted();
         int amount = available ? (int) Math.round(Math.clamp(level.normalized(), 0, 1) * 16383) : 0;
-        int volumeColour = muted ? 0x140000 : available ? 0x000800 : 0;
+        int volumeColour = muted ? 0x140000 : available ? followTrackColours ? colours.scale(mixer.trackColour(column)) : colours.get(3) : 0;
         var volume = new FeedbackRing(volumeColour, (available || muted) && !shiftHeld ? Math.max(MIN_VISIBLE_RING_AMOUNT, amount) : amount,
                 available && shiftHeld);
         var solo = switchRing(switches != null, switches != null && switches.soloed(), 0x0e0800);
         if (send != null && Double.isFinite(send.normalized())) {
             int sendAmount = (int) Math.round(Math.clamp(send.normalized(), 0, 1) * 16383);
-            solo = new FeedbackRing(solo.colour() == 0x0e0800 ? 0x0e0800 : 0x02000c,
+            solo = new FeedbackRing(switches != null && switches.soloed() ? 0x0e0800
+                    : followTrackColours ? colours.scale(mixer.trackColour(column)) : colours.get(3),
                     Math.max(MIN_VISIBLE_RING_AMOUNT, sendAmount), false);
         }
         var arm = switchRing(switches != null && switches.armAvailable(), switches != null && switches.armed(), 0x140000);
@@ -993,9 +1037,9 @@ public final class RemoteSession {
                 && sendFeedbackRing(column + 2 * MIXER_COLUMNS, arm, token);
     }
 
-    private static FeedbackRing switchRing(boolean available, boolean active, int colour) {
+    private FeedbackRing switchRing(boolean available, boolean active, int colour) {
         if (active) return new FeedbackRing(colour, 16383, false);
-        return available ? new FeedbackRing(0x020202, 1024, false) : new FeedbackRing(0, 0, false);
+        return available ? new FeedbackRing(modeColour(), 1024, false) : new FeedbackRing(0, 0, false);
     }
 
     private boolean sendFeedbackRing(int index, FeedbackRing ring, long token) {
@@ -1009,25 +1053,28 @@ public final class RemoteSession {
         return true;
     }
 
+    private int modeColour() {
+        return colours.get(switch (mode) {
+            case DEVICE -> page.remoteScope();
+            case MIXER -> 3;
+            case TRANSPORT -> 4;
+            case LAUNCHER -> 5;
+        });
+    }
+
     private void sendModeRing(Mode activeMode, long token) {
         if (sentModeRing == activeMode) return;
-        sentModeRing = null;
-        int colour = switch (activeMode) {
-            case DEVICE -> NAVIGATION_RING_PURPLE;
-            case MIXER -> NAVIGATION_RING_ORANGE;
-            case TRANSPORT -> 0x000e08;
-            case LAUNCHER -> 0x020918;
-        };
-        output.send(E16Protocol.ringPrefixed(MODE_RING_INDEX, colour >> 16, (colour >> 8) & 0xff,
-                colour & 0xff, 16383, false));
+        int colour = modeColour();
+        output.send(E16Protocol.ringPrefixed(MODE_RING_INDEX, colour >> 16, colour >> 8 & 255,
+                colour & 255, 16383, false));
         if (isReady(token)) sentModeRing = activeMode;
     }
 
-    private void sendNavigationRing(int encoder, int purpleSegments) {
-        int[] colours = new int[NAVIGATION_RING_SEGMENTS];
-        Arrays.fill(colours, 0, purpleSegments, NAVIGATION_RING_PURPLE);
-        Arrays.fill(colours, purpleSegments, colours.length, NAVIGATION_RING_ORANGE);
-        output.send(E16Protocol.ringSegmentsPrefixed(encoder, colours));
+    private void sendNavigationRing(int encoder, int progress) {
+        int colour = encoder == TRACK_RING_INDEX ? colours.scale(page.trackColour()) : modeColour();
+        int[] segments = new int[NAVIGATION_RING_SEGMENTS];
+        Arrays.fill(segments, 0, Math.max(1, progress), colour);
+        output.send(E16Protocol.ringSegmentsPrefixed(encoder, segments));
     }
 
     private static int purpleSegments(RemotePage.PagePosition position) {
@@ -1090,6 +1137,7 @@ public final class RemoteSession {
         Arrays.fill(shownScenes, null);
         welcome = false;
         aboutOpen = false;
+        paletteOpen = false;
         Arrays.fill(consumedPress, false);
         mode = Mode.DEVICE;
         shiftHeld = false;

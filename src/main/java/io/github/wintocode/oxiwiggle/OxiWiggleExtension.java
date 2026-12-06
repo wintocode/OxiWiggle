@@ -1,5 +1,8 @@
 package io.github.wintocode.oxiwiggle;
 
+import io.github.wintocode.oxiwiggle.surface.SurfaceColours;
+import com.bitwig.extension.api.Color;
+
 import com.bitwig.extension.controller.ControllerExtension;
 import com.bitwig.extension.controller.api.ControllerHost;
 import io.github.wintocode.oxiwiggle.bitwig.BitwigRemotePage;
@@ -37,6 +40,15 @@ public final class OxiWiggleExtension extends ControllerExtension {
                 .addValueObserver(value -> activeSession.setDeliberate("Deliberate".equals(value)));
         preferences.getBooleanSetting("Skip FX and Master when selecting tracks", "Navigation", false)
                 .addValueObserver(activeSession::setSkipFx);
+        for (int i = 0; i < SurfaceColours.NAMES.length; i++) {
+            int index = i;
+            int initial = SurfaceColours.DEFAULTS[i];
+            preferences.getColorSetting(SurfaceColours.NAMES[i], "Colours",
+                    Color.fromRGB255(initial >> 16 & 255, initial >> 8 & 255, initial & 255))
+                    .addValueObserver((r, g, b) -> activeSession.setColour(index, SurfaceColours.rgb(r, g, b)));
+        }
+        preferences.getBooleanSetting("Mixer colours follow Bitwig track colours", "Colours", false)
+                .addValueObserver(activeSession::setFollowTrackColours);
         mixer.observe(activeSession::onSlotChanged, activeSession::onMixerTargetChanged);
         scenes.observe(activeSession::onLauncherChanged);
         transport.observe(activeSession::onTransportChanged);

@@ -17,6 +17,7 @@ public interface MixerBank {
 
     record SendReading(int index, String name, String value, double normalized) {}
 
+    default int trackColour(int column) { return 0xffffff; }
     Strip read(int column);
     List<SendReading> sends(int column);
     void incrementSend(int column, SendReading target, double delta);

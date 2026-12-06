@@ -1,6 +1,6 @@
 # Navigation, ring feedback and encoder response through 0.0.72
 
-On 0.0.63, Deliberate takes two same-direction messages per step, including after reversal. After trying it on the E16, the tester felt this was an improvement over 0.0.62. Feedback from the user who originally reported overshooting is still pending.
+On 0.0.63, Deliberate takes two same-direction messages per step, including after reversal. After trying it on the E16, the tester felt this was an improvement over 0.0.62.
 
 On 0.0.63, entering Scenes with **Show Frame in Clip Launcher** switched off in Bitwig left the frame hidden. The tester found the switch in the E16 controller pop-up and confirmed that switching it back on worked. Disabling OxiWiggle while Scenes was active immediately cleared the visible frame.
 
@@ -73,3 +73,48 @@ Simon accepted the 0.0.71 Mixer volume response on hardware.
 ## 0.0.72-controls trial
 
 The same curve now applies to Mixer pan, send amounts and continuous Remotes. Simon reported that the shared curve felt good on hardware after the slow-to-brisk sweep check for continuous Remotes, Mixer pan and send amounts.
+
+## Field checks on release 0.0.72
+
+Field feedback supports the Deliberate default and the revised low-speed response. Launcher frame visibility and FX/Master filtering were confirmed. The Arranger Overdub report is closed following clarification of the distinction between Record and Overdub.
+
+## 0.0.73-colour-probe
+
+Temporary colour experiment, hardware check pending. The mode ring on knob 16 uses RGB (12, 5, 1) in Scenes and (24, 0, 16) in Transport. Compare Scenes with Mixer’s orange ring. Check whether brown is recognisable and distinct from orange and whether hot pink is sufficiently distinct from the red recording ring. Record firmware and Bitwig versions with the result.
+
+Press knob 16 for a simultaneous palette on rings 1–6, labelled on the OLED. In order, RGB values are (16, 0, 24), (0, 0, 24), (22, 5, 2), (16, 16, 16), (24, 0, 16), (12, 5, 1). Any button dismisses the palette.
+
+## 0.0.74-colour-probe
+
+Hardware check pending. Press knob 16 once for branding and version, again for the colour palette, and again to return. Other button presses close About or the palette. Purple now uses RGB (8, 0, 24), orange (24, 3, 0), and Scenes yellow (18, 16, 0). Compare purple with hot pink and blue, and evaluate the stronger orange. The palette remains a temporary experiment.
+
+## 0.0.75-colours
+
+The six-colour defaults from 0.0.74 were accepted on hardware. Preferences and dynamic bottom-row colours now await testing.
+
+1. Reload and confirm 0.0.75-colours in About. Press 16 again for the palette and again to return. Check that another button closes either overlay without performing its normal action.
+2. Open the controller Colours preferences. Change each picker and check its palette ring and corresponding mode. Change a Remote scope colour while its value stays fixed and check the ring updates.
+3. Adjust brightness, including 0% and 100%, then restore a comfortable level. Check parameter, navigation and status rings.
+4. Change the selected track’s Bitwig colour and check knob 15. Enable Mixer track following and check each column’s volume, pan and sends. Toggle mute, solo and arm and check their status colours.
+5. Browse Project, Track and Device Remotes and Scenes. Check bottom-row colours and navigation segments, including endpoints and unassigned knobs.
+6. Re-enable the controller and restart Bitwig to check preference persistence. Record Bitwig and E16 firmware versions.
+
+## 0.0.76-colours
+
+Hardware check pending. The six native colour settings are replaced by string settings suffixed RGB to avoid colliding with the earlier setting type. This trial starts these new fields at the agreed defaults. Enter six hex digits, with optional #. Valid entries are normalized to uppercase #RRGGBB. Invalid or incomplete entries retain the last valid active colour until corrected. Check #0000FF remains six digits after editing and after restarting Bitwig.
+
+## 0.0.77-colours
+
+Native swatches are restored alongside the six-digit RGB fields. Hardware check pending. Edit each representation and check its companion updates, then restart Bitwig and verify persistence. API 25 provides numeric preference settings but no slider style selector, so brightness uses the standard Bitwig numeric setting.
+
+## 0.0.78-colours
+
+The adjustable brightness preference was removed after hardware feedback. Output colour scaling is fixed at 24/255 (approximately 9.4%) and status RGB values keep their tested intensities. Reload and check the brightness control is gone and the palette matches its original appearance.
+
+## 0.0.79-colours
+
+Removed duplicate RGB text rows, retaining one native swatch-backed setting per colour. Bitwig controls hex shorthand formatting. Check the panel after reload and confirm editing a colour still updates rings and the About palette.
+
+## 0.0.80-colours
+
+Default RGB values now avoid Bitwig hex shorthand. Project is #5500FE, Track #0000FE, Device #FF2000, Mixer #AAAAA9, Transport #FF00A9 and Scenes #BFAA00. The four single-unit changes produce the same integer LED RGB at fixed brightness. Existing preferences retain their values. Hardware check pending: reset colour preferences to their new defaults or enter these values, and check all six display in full. Custom colours retain Bitwig’s native formatting.

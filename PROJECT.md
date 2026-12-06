@@ -14,6 +14,15 @@ Release 0.0.72 includes the Scenes launcher frame, navigation preferences, minim
 
 The dated milestones, plans and design specs describe the builds they were written for. Their mappings, local checkpoint paths and proposed experiments can differ from the public release.
 
+## Feedback to revisit
+
+- Check for transient LED blanking during Mixer track selection. Use Remotes as the comparison case.
+- Check the legibility of the OLED zero at actual display size and evaluate a simpler glyph.
+- Consider applying the Deliberate scrolling preference to Shift-turns of knob 13 in Scenes. Each accepted step would still move eight scenes.
+- Explore a Bitwig indication for the four tracks under Mixer control, so users can see which tracks the knobs affect.
+- Release 0.0.80-colours adds native colour settings with swatches, fixed brightness, Mixer track following and bottom-row colours. Palette colours were accepted on hardware. Fresh-settings formatting and comprehensive track-following checks remain unrecorded.
+- Possible Transport addition: access to Bitwig’s project-wide Undo and Redo. Button assignments are open.
+
 ## Core user experience
 
 - The E16 follows the relevant selected Bitwig track, device, and Remote Controls page.

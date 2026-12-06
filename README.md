@@ -17,7 +17,7 @@ The hardware setup used during development was macOS, Bitwig Studio 6.1.7 and E1
 
 ## Finding your way around
 
-The two rightmost knobs on the bottom row work the same way in every mode. **Turn 15 to select a track**, or press it to expand or collapse a selected group. **Turn 16 to select a mode**, clockwise through Remotes, Mixer, Transport and Scenes. Press **16** in any mode to show About and the installed version. Press any knob (or Shift) to close it and return to the same mode. The closing press only dismisses About.
+The two rightmost knobs on the bottom row work the same way in every mode. **Turn 15 to select a track**, or press it to expand or collapse a selected group. **Turn 16 to select a mode**, clockwise through Remotes, Mixer, Transport and Scenes. Press **16** in any mode to show About and the installed version. Press 16 again for the colour preview, or another knob (or Shift) to close About and return to the same mode. The closing press only dismisses About.
 
 ### Navigation preferences
 
@@ -26,6 +26,16 @@ Open **Settings → Controllers → OxiWiggle → Navigation**. **Page and track
 Enable **Skip FX and Master when selecting tracks** to skip those tracks with knob 15. Group tracks remain selectable. Hold **Shift** while turning 15 to reach FX and Master. This preference defaults to off.
 
 Scenes mode requests a Bitwig Clip Launcher frame covering the scene buttons shown on the OLED. To show the frame, click the E16 controller icon in Bitwig’s top toolbar and enable **Show frame in Clip Launcher**. Turn 13 to move the window or leave Scenes to clear the frame. The nine-scene hardware check confirmed that the frame follows the OLED from scenes 1–8 to 2–9 and clears when you leave Scenes. [Hardware checks](docs/hardware-tests/navigation.md)
+
+### Colours
+
+Open **Settings → Controllers → OxiWiggle → Colours**. One swatch-backed colour setting controls each of Project Remotes, Track Remotes, Device Remotes, Mixer, Transport and Scenes. Defaults use six-digit hex values. Bitwig may shorten user-entered colours where possible. Existing saved preferences retain their values. Defaults are purple, blue, orange, white, hot pink and yellow.
+
+Ring brightness is fixed at approximately 9.4%, matching the approved hardware preview. Enable **Mixer colours follow Bitwig track colours** to use each track’s colour for volume, pan and sends. Active mute, solo, arm, playback and recording keep their status colours.
+
+Bottom-row knob 13 uses the current scope or Scenes colour. Knob 14 uses the active Remote scope colour. Knob 15 follows the selected track colour. Knob 16 uses the current mode or Remote scope colour. Navigation position is shown by lit segments. Unassigned knobs are dark.
+
+Press 16 for About, then again for a preview of the six current preference colours. A third press returns to the controls. Any other button also closes either overlay.
 
 ### Remotes
 

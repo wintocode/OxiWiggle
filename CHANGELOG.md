@@ -1,5 +1,15 @@
 # OxiWiggle changelog
 
+## 0.0.80-colours — 2026-12-06
+
+- Added independent colour preferences for Project Remotes, Track Remotes, Device Remotes, Mixer, Transport and Scenes, with visible swatches.
+- Added an option for Mixer volume, pan and send rings to follow Bitwig track colours.
+- Bottom-row navigation rings now use their function’s colour. Knob 15 follows the selected track colour and knob 16 follows the current mode or Remote scope.
+- Press knob 16 once for About and again for a live preview of the six configured colours. Press again or another button to return.
+- Ring brightness uses the fixed level approved during palette testing. Mute, solo, arm, playback and recording retain their status colours.
+- New defaults use six-digit hex values. Existing saved colours are preserved. Bitwig may abbreviate custom colours using hex shorthand.
+
+
 ## 0.0.72-controls — 2026-12-01
 
 - In Scenes mode, Bitwig’s Clip Launcher frame follows the scene buttons on the E16. Enable **Show frame in Clip Launcher** in the controller pop-up to see it.

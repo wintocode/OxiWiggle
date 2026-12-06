@@ -1,5 +1,7 @@
 package io.github.wintocode.oxiwiggle.bitwig;
 
+import io.github.wintocode.oxiwiggle.surface.SurfaceColours;
+
 import java.util.function.Consumer;
 
 import java.util.function.BooleanSupplier;
@@ -53,6 +55,7 @@ public final class BitwigRemotePage implements RemotePage {
     public void observe(Runnable changed, Runnable selectionChanged,
                         BiConsumer<PagePosition, String> trackPositionChanged) {
         refresh = selectionChanged;
+        track.color().addValueObserver((r, g, b) -> changed.run());
         track.name().addValueObserver(ignored -> selectionChanged.run());
         track.position().addValueObserver(ignored -> selectionChanged.run());
         track.hasPrevious().markInterested();
@@ -158,6 +161,12 @@ public final class BitwigRemotePage implements RemotePage {
         if (!hasPage(binding().selectedPageIndex().get())) return;
         if (direction > 0) binding().selectNextPage(false);
         else binding().selectPreviousPage(false);
+    }
+
+    @Override public int remoteScope() { return active == project ? 0 : active == trackScope ? 1 : 2; }
+    @Override public int trackColour() {
+        var colour = track.color();
+        return SurfaceColours.rgb(colour.red(), colour.green(), colour.blue());
     }
 
     @Override public String deviceName() {

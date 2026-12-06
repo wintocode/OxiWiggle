@@ -20,6 +20,7 @@ public final class RemoteSessionTest {
 
     public static void run() {
         mixerVolumeCurve();
+        colourPreferences();
         minimumRing();
         deliberateScrolling();
         mediumTurnResponse();
@@ -166,7 +167,11 @@ public final class RemoteSessionTest {
         f.session.onMidi(0x90, 15, 127);
         f.session.onMidi(0x80, 15, 0);
         f.session.flush();
-        Checks.that(assertSelectionScreen(f).equals(mixer), "second mode click restores Mixer");
+        Checks.that(assertSelectionScreen(f).equals(screenHex(AboutScreen.colourPalette())), "second click opens palette");
+        f.session.onMidi(0x90, 15, 127);
+        f.session.onMidi(0x80, 15, 0);
+        f.session.flush();
+        Checks.that(assertSelectionScreen(f).equals(mixer), "third mode click restores Mixer");
 
         f.session.onMidi(0xb0, 1, 1);
         f.session.onMidi(0xb0, 15, 1);
@@ -211,7 +216,7 @@ public final class RemoteSessionTest {
         f.session.onMidi(0x90, 16, 127);
         f.session.flush();
         Checks.that(f.sentHex().contains(HexFormat.of().formatHex(
-                E16Protocol.ringPrefixed(0, 0, 8, 0, 8192, true))), "Shift previews bipolar pan");
+                E16Protocol.ringPrefixed(0, 16, 16, 16, 8192, true))), "Shift previews bipolar pan");
         f.session.onMidi(0xb0, 1, 0x7e);
         f.session.flush();
         assertParameter(assertSelectionScreen(f), "Drums / Pan", "C");
@@ -571,7 +576,7 @@ public final class RemoteSessionTest {
         f.acknowledgeAndDismissWelcome(ACK);
         f.session.flush();
         Checks.equal(13, f.sentHex().size());
-        Checks.that(f.sentHex().get(2).equals("f000215b0201060400000008005f7f00f7"), "75 percent");
+        Checks.that(f.sentHex().get(2).equals("f000215b0201060400001803005f7f00f7"), "75 percent");
         f.readSlot(true, 0.75);
         f.session.flush();
         Checks.equal(13, f.sentHex().size());
@@ -581,7 +586,7 @@ public final class RemoteSessionTest {
         Checks.equal(requests + 1, f.flushRequests());
         f.session.flush();
         Checks.equal(14, f.sentHex().size());
-        Checks.that(f.sentHex().get(13).equals("f000215b020106040000000800200000f7"), "25 percent");
+        Checks.that(f.sentHex().get(13).equals("f000215b020106040000180300200000f7"), "25 percent");
     }
 
     private static void eightSlotsAndRenderedLabelsUpdateIndependently() {
@@ -595,7 +600,7 @@ public final class RemoteSessionTest {
         f.readSlot(7, "Unison", true, 0.75, 16);
         f.session.flush();
         Checks.equal(14, f.sentHex().size());
-        Checks.that(f.sentHex().get(13).equals("f000215b0201060400070008005f7f00f7"), "slot 8 only");
+        Checks.that(f.sentHex().get(13).equals("f000215b0201060400071803005f7f00f7"), "slot 8 only");
         f.readSlot(3, "Resonance", true, 0, -1);
         f.session.flush();
         Checks.equal(16, f.sentHex().size());
@@ -652,7 +657,7 @@ public final class RemoteSessionTest {
         f.acknowledgeAndDismissWelcome(ACK);
         f.session.flush();
         String assignedLabel = f.sentHex().get(1);
-        Checks.that(f.sentHex().get(2).equals("f000215b020106040000000800080000f7"), "clamped green minimum");
+        Checks.that(f.sentHex().get(2).equals("f000215b020106040000180300080000f7"), "clamped green minimum");
         f.readSlot(false, 0);
         f.session.flush();
         Checks.equal(15, f.sentHex().size());
@@ -665,7 +670,7 @@ public final class RemoteSessionTest {
         f.session.flush();
         Checks.equal(17, f.sentHex().size());
         Checks.that(f.sentHex().get(15).equals(assignedLabel), "assigned label restored");
-        Checks.that(f.sentHex().get(16).equals("f000215b0201060400000008007f7f00f7"), "clamped maximum");
+        Checks.that(f.sentHex().get(16).equals("f000215b0201060400001803007f7f00f7"), "clamped maximum");
     }
 
     private static void refreshDuringSendSurvives() {
@@ -677,7 +682,7 @@ public final class RemoteSessionTest {
         Checks.equal(2, f.flushRequests());
         f.session.flush();
         Checks.equal(14, f.sentHex().size());
-        Checks.that(f.sentHex().get(13).equals("f000215b020106040000000800200000f7"), "latest ring survives send");
+        Checks.that(f.sentHex().get(13).equals("f000215b020106040000180300200000f7"), "latest ring survives send");
     }
 
     private static void timeoutIsBounded() {
@@ -771,7 +776,7 @@ public final class RemoteSessionTest {
         Checks.equal(13, f.sentHex().size());
         Checks.that(f.sentHex().get(1).startsWith("f000215b02010602"), "prefixed controls first");
         Checks.equal(2360, f.sentHex().get(1).length());
-        Checks.that(f.sentHex().get(2).equals("f000215b020106040000000800400000f7"), "prefixed ring second");
+        Checks.that(f.sentHex().get(2).equals("f000215b020106040000180300400000f7"), "prefixed ring second");
         f.session.flush(); f.session.onSysex("f000215b02010653f7");
         Checks.equal(13, f.sentHex().size());
         f.session.stop(); Checks.equal(14, f.sentHex().size());
@@ -1062,8 +1067,8 @@ public final class RemoteSessionTest {
         Checks.equal(101, packet.length);
         for (int segment = 0; segment < 16; segment++) {
             int offset = segment * 5;
-            boolean purple = segment < purpleCount;
-            int[] expected = {encoder, segment, purple ? 7 : 22, purple ? 3 : 5, purple ? 22 : 2};
+            boolean lit = segment < Math.max(1, purpleCount);
+            int[] expected = {encoder, segment, lit ? 24 : 0, lit ? (encoder == 14 ? 24 : 3) : 0, lit && encoder == 14 ? 24 : 0};
             for (int field = 0; field < expected.length; field++) {
                 int rawIndex = offset + field;
                 int maskIndex = 8 + rawIndex / 7 * 8;
@@ -1071,6 +1076,25 @@ public final class RemoteSessionTest {
                 Checks.equal(expected[field], packet[maskIndex + 1 + rawIndex % 7]);
             }
         }
+    }
+
+    private static void colourPreferences() {
+        var f = new SessionFixture();
+        f.session.start();
+        f.acknowledgeAndDismissWelcome(ACK);
+        f.readSlot(true, 0.5);
+        f.session.flush();
+        f.session.setColour(2, 0xff00ff);
+        int before = f.sentHex().size();
+        f.session.flush();
+        Checks.that(f.sentHex().subList(before, f.sentHex().size()).contains(HexFormat.of().formatHex(
+                E16Protocol.ringPrefixed(0, 24, 0, 24, 8192, false))), "colour preference refreshes same value");
+        Checks.that(f.increments.isEmpty(), "colour updates do not edit parameters");
+        f.session.setFollowTrackColours(true);
+        f.session.onMidi(0xb0, 16, 1);
+        f.session.flush();
+        Checks.that(f.sentHex().contains(HexFormat.of().formatHex(
+                E16Protocol.ringPrefixed(0, 24, 24, 24, 8192, false))), "Mixer follows fixture track colour");
     }
 
     private static void mixerVolumeCurve() {
@@ -1095,7 +1119,7 @@ public final class RemoteSessionTest {
         f.acknowledgeAndDismissWelcome(ACK);
         f.readSlot(true, 0);
         f.session.flush();
-        var minimum = HexFormat.of().formatHex(E16Protocol.ringPrefixed(0, 0, 8, 0, 1024, false));
+        var minimum = HexFormat.of().formatHex(E16Protocol.ringPrefixed(0, 24, 3, 0, 1024, false));
         Checks.that(f.sentHex().contains(minimum), "assigned remote visible at zero");
         Checks.that(f.sentHex().contains(HexFormat.of().formatHex(
                 E16Protocol.ringPrefixed(1, 0, 0, 0, 0, false))), "empty remote dark");
@@ -1103,7 +1127,7 @@ public final class RemoteSessionTest {
         int before = f.sentHex().size();
         f.session.onMidi(0xb0, 16, 1);
         f.session.flush();
-        Checks.that(f.sentHex().subList(before, f.sentHex().size()).contains(minimum), "unmuted volume visible at zero");
+        Checks.that(f.sentHex().subList(before, f.sentHex().size()).contains(HexFormat.of().formatHex(E16Protocol.ringPrefixed(0, 16, 16, 16, 1024, false))), "unmuted volume visible at zero");
     }
 
     private static void deliberateScrolling() {
@@ -1162,7 +1186,7 @@ public final class RemoteSessionTest {
         f.session.flush();
         var frames = f.sentHex();
         assertParameter(frames.get(frames.size() - 2), "Mix", "75%");
-        Checks.that(frames.getLast().equals("f000215b0201060400000008005f7f00f7"), "live ring on selected page");
+        Checks.that(frames.getLast().equals("f000215b0201060400001803005f7f00f7"), "live ring on selected page");
         f.advanceTo(2000);
         f.session.flush();
         assertControls(f.sentHex().getLast(), "Remotes - " + f.deviceName, "Mix", "----", "----");
@@ -1339,7 +1363,7 @@ public final class RemoteSessionTest {
         f.session.flush();
         Checks.equal(16, f.sentHex().size());
         Checks.that(f.sentHex().get(4).startsWith("f000215b02010602"), "new session sends labels");
-        Checks.that(f.sentHex().get(5).equals("f000215b020106040000000800400000f7"),
+        Checks.that(f.sentHex().get(5).equals("f000215b020106040000180300400000f7"),
                 "new session sends its ring");
     }
 
@@ -1357,7 +1381,7 @@ public final class RemoteSessionTest {
                 "old ring not sent into new session");
         f.session.flush();
         Checks.equal(16, f.sentHex().size());
-        Checks.that(f.sentHex().get(5).equals("f000215b020106040000000800400000f7"),
+        Checks.that(f.sentHex().get(5).equals("f000215b020106040000180300400000f7"),
                 "new session ring delivered after its label");
     }
 }

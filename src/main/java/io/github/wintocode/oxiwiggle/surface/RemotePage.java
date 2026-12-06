@@ -24,6 +24,8 @@ public interface RemotePage {
     String deviceName();
     PagePosition devicePosition();
     void navigateDevice(int direction);
+    default int remoteScope() { return 2; }
+    default int trackColour() { return 0xffffff; }
     String trackName();
     String trackId();
     PagePosition trackPosition();
